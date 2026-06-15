@@ -78,6 +78,25 @@ function enrichOrder(order, data) {
   };
 }
 
+function buildSupplierHistory(data) {
+  return data.suppliers.map(supplier => {
+    const relatedProducts = data.products.filter(p => p.supplierId === supplier.id);
+    const activeProducts = relatedProducts.filter(p => p.status === 'active');
+    const dates = relatedProducts.map(p => p.createdAt).filter(Boolean).sort();
+    return {
+      supplierId: supplier.id,
+      activeProductCount: activeProducts.length,
+      latestInboundDate: dates.length ? dates[dates.length - 1] : null,
+      totalInboundCount: relatedProducts.length
+    };
+  });
+}
+
+function buildCategoryList(data) {
+  const categories = [...new Set(data.products.map(p => p.category))];
+  return categories.sort();
+}
+
 function buildSummary(data) {
   const pendingOrders = data.orders.filter(order => order.status === '待分拣');
   const activeProducts = data.products.filter(product => product.status === 'active');
@@ -173,7 +192,8 @@ function createProduct(data, payload) {
     salePrice: Number(payload.salePrice),
     stock: Number(payload.stock),
     minStock: Number(payload.minStock),
-    status: payload.status === 'inactive' ? 'inactive' : 'active'
+    status: payload.status === 'inactive' ? 'inactive' : 'active',
+    createdAt: new Date().toISOString()
   };
 
   if ([product.purchasePrice, product.salePrice, product.stock, product.minStock].some(value => Number.isNaN(value))) {
@@ -311,7 +331,9 @@ async function handleApi(req, res, pathname) {
         leaders: data.leaders,
         orders: data.orders.map(order => enrichOrder(order, data)),
         summary: buildSummary(data),
-        pickingList: buildPickingList(data)
+        pickingList: buildPickingList(data),
+        supplierHistory: buildSupplierHistory(data),
+        categories: buildCategoryList(data)
       });
       return;
     }
@@ -326,6 +348,19 @@ async function handleApi(req, res, pathname) {
       const supplier = createSupplier(data, payload);
       writeData(data);
       sendJson(res, 201, supplier);
+      return;
+    }
+
+    const supplierHistoryMatch = pathname.match(/^\/api\/suppliers\/(\d+)\/history$/);
+    if (req.method === 'GET' && supplierHistoryMatch) {
+      const supplierId = Number(supplierHistoryMatch[1]);
+      const history = buildSupplierHistory(data);
+      const entry = history.find(h => h.supplierId === supplierId);
+      if (!entry) {
+        sendError(res, 404, '供应商不存在');
+        return;
+      }
+      sendJson(res, 200, entry);
       return;
     }
 

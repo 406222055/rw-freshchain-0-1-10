@@ -81,7 +81,14 @@
           <section class="panel wide">
             <div class="panel-head">
               <h2>商品列表</h2>
-              <span>当前可售商品与库存</span>
+              <div class="filter-bar">
+                <label class="filter-label">按品类筛选
+                  <select id="productCategoryFilter">
+                    <option value="">全部品类</option>
+                  </select>
+                </label>
+                <span class="filter-count" id="productFilterCount"></span>
+              </div>
             </div>
             <div class="cards" id="productCards"></div>
           </section>
@@ -152,6 +159,14 @@
           <section class="panel">
             <div class="panel-head">
               <h2>供应商列表</h2>
+              <div class="filter-bar">
+                <label class="filter-label">按品类筛选
+                  <select id="supplierCategoryFilter">
+                    <option value="">全部品类</option>
+                  </select>
+                </label>
+                <span class="filter-count" id="supplierFilterCount"></span>
+              </div>
             </div>
             <div class="stack" id="supplierList"></div>
           </section>

@@ -4,7 +4,11 @@ const state = {
   leaders: [],
   orders: [],
   summary: {},
-  pickingList: []
+  pickingList: [],
+  supplierHistory: [],
+  categories: [],
+  supplierCategoryFilter: '',
+  productCategoryFilter: ''
 };
 
 const statusTone = {
@@ -131,22 +135,62 @@ function renderStockAlerts() {
     : '<div class="empty">暂无库存预警</div>';
 }
 
+function getCategorySupplierCount(category) {
+  if (!category) {
+    return new Set(state.products.map(p => p.supplierId)).size;
+  }
+  return new Set(
+    state.products.filter(p => p.category === category).map(p => p.supplierId)
+  ).size;
+}
+
+function getFilteredProducts() {
+  const category = state.productCategoryFilter;
+  if (!category) return state.products;
+  return state.products.filter(p => p.category === category);
+}
+
+function renderProductCategoryFilter() {
+  const select = $('#productCategoryFilter');
+  const current = select.value;
+  select.innerHTML = '<option value="">全部品类</option>' +
+    state.categories.map(c => `<option value="${c}">${c}</option>`).join('');
+  select.value = current;
+}
+
+function renderProductFilterCount() {
+  const filtered = getFilteredProducts();
+  const el = $('#productFilterCount');
+  const supplierCount = getCategorySupplierCount(state.productCategoryFilter);
+  if (state.productCategoryFilter) {
+    el.textContent = `${filtered.length} 件商品｜关联 ${supplierCount} 家供应商`;
+  } else {
+    el.textContent = `共 ${filtered.length} 件商品｜${supplierCount} 家供应商`;
+  }
+}
+
 function renderProducts() {
-  $('#productCards').innerHTML = state.products
-    .map(
-      product => `
-        <article class="card">
-          <h3>${product.name}</h3>
-          <p>${supplierName(product.supplierId)}｜${product.category}</p>
-          <div class="meta">
-            <span class="pill green">团购价 ${money(product.salePrice)}</span>
-            <span class="pill">采购价 ${money(product.purchasePrice)}</span>
-            <span class="pill ${product.stock <= product.minStock ? 'red' : 'blue'}">库存 ${product.stock} ${product.unit}</span>
-          </div>
-        </article>
-      `
-    )
-    .join('');
+  renderProductCategoryFilter();
+  renderProductFilterCount();
+
+  const products = getFilteredProducts();
+  $('#productCards').innerHTML = products.length
+    ? products
+        .map(
+          product => `
+            <article class="card ${product.status === 'inactive' ? 'inactive' : ''}">
+              <h3>${product.name}${product.status === 'inactive' ? ' <span class="status-tag">已下架</span>' : ''}</h3>
+              <p>${supplierName(product.supplierId)}｜${product.category}</p>
+              <div class="meta">
+                <span class="pill green">团购价 ${money(product.salePrice)}</span>
+                <span class="pill">采购价 ${money(product.purchasePrice)}</span>
+                <span class="pill ${product.stock <= product.minStock ? 'red' : 'blue'}">库存 ${product.stock} ${product.unit}</span>
+              </div>
+            </article>
+          `
+        )
+        .join('')
+    : '<div class="empty">暂无匹配商品</div>';
 }
 
 function renderOrders() {
@@ -180,17 +224,73 @@ function renderOrders() {
     : '<div class="empty">暂无订单</div>';
 }
 
+function getSupplierHistory(supplierId) {
+  return state.supplierHistory.find(h => h.supplierId === Number(supplierId));
+}
+
+function formatDate(isoString) {
+  if (!isoString) return '暂无';
+  const d = new Date(isoString);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getFilteredSuppliers() {
+  const category = state.supplierCategoryFilter;
+  if (!category) return state.suppliers;
+  const supplierIds = new Set(
+    state.products.filter(p => p.category === category).map(p => p.supplierId)
+  );
+  return state.suppliers.filter(s => supplierIds.has(s.id));
+}
+
+function renderCategoryFilter() {
+  const select = $('#supplierCategoryFilter');
+  const current = select.value;
+  select.innerHTML = '<option value="">全部品类</option>' +
+    state.categories.map(c => `<option value="${c}">${c}</option>`).join('');
+  select.value = current;
+}
+
+function renderSupplierFilterCount() {
+  const filtered = getFilteredSuppliers();
+  const el = $('#supplierFilterCount');
+  if (state.supplierCategoryFilter) {
+    el.textContent = `共 ${filtered.length} 家供应商`;
+  } else {
+    el.textContent = `共 ${state.suppliers.length} 家供应商`;
+  }
+}
+
 function renderPartners() {
-  $('#supplierList').innerHTML = state.suppliers
-    .map(
-      supplier => `
-        <article class="list-item">
-          <h3>${supplier.name}</h3>
-          <p>${supplier.contactName}｜${supplier.phone}｜${supplier.category}｜${supplier.settlementCycle}</p>
-        </article>
-      `
-    )
-    .join('');
+  renderCategoryFilter();
+  renderSupplierFilterCount();
+
+  const suppliers = getFilteredSuppliers();
+
+  $('#supplierList').innerHTML = suppliers.length
+    ? suppliers
+        .map(supplier => {
+          const history = getSupplierHistory(supplier.id);
+          const activeCount = history ? history.activeProductCount : 0;
+          const latestDate = history ? formatDate(history.latestInboundDate) : '暂无';
+          const totalCount = history ? history.totalInboundCount : 0;
+          return `
+            <article class="list-item supplier-item">
+              <h3>${supplier.name}</h3>
+              <p>${supplier.contactName}｜${supplier.phone}｜${supplier.category}｜${supplier.settlementCycle}</p>
+              <div class="history-section">
+                <div class="history-title">合作历史</div>
+                <div class="history-bar">
+                  <span class="pill green">在售 ${activeCount} 件</span>
+                  <span class="pill blue">最近入库 ${latestDate}</span>
+                  <span class="pill amber">累计入库 ${totalCount} 次</span>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('')
+    : '<div class="empty">暂无匹配供应商</div>';
 
   $('#leaderList').innerHTML = state.leaders
     .map(
@@ -246,6 +346,16 @@ function bindTabs() {
       button.classList.add('is-active');
       $(`#${button.dataset.view}`).classList.add('is-active');
     });
+  });
+
+  $('#supplierCategoryFilter').addEventListener('change', event => {
+    state.supplierCategoryFilter = event.target.value;
+    renderPartners();
+  });
+
+  $('#productCategoryFilter').addEventListener('change', event => {
+    state.productCategoryFilter = event.target.value;
+    renderProducts();
   });
 }
 

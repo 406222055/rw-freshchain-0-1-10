@@ -406,6 +406,74 @@ select:focus {
   background: #fbfcfb;
 }
 
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.filter-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.filter-label select {
+  width: auto;
+  min-width: 120px;
+  height: 32px;
+  font-size: 13px;
+}
+
+.filter-count {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.history-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.supplier-item {
+  padding-bottom: 16px;
+}
+
+.history-section {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.history-title {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.card.inactive {
+  opacity: 0.6;
+  background: #f8f9f8;
+}
+
+.status-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  color: var(--muted);
+  background: #e9ecea;
+  font-size: 12px;
+  font-weight: 500;
+  vertical-align: middle;
+}
+
 @media (max-width: 1020px) {
   .topbar {
     align-items: flex-start;
